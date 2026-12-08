@@ -29,7 +29,7 @@ Before a change to shared code lands, list everything that depends on what it to
 ## Decision trail: in the records and locally
 
 Every decision of consequence gets one line: when, what was decided, why, the evidence, who decided (and the human's exact words when it was theirs), and the result once known. Keep it in two places:
-- **Locally**, as the conductor's running ledger (one timestamped line per decision, merge, finding or ruling), so a restarted session can pick up exactly where the last one stopped.
+- **Locally**, as ledger rows in the [run store](run-store.md) (one timestamped row per decision, merge, finding or ruling), so a restarted session can pick up exactly where the last one stopped.
 - **In the project's records** (a records repository or a `decisions/` folder committed with the plan), so the team and future sessions can see why things are the way they are. Write the records copy as a clean technical record: no private paths, no credentials, no raw chat.
 
 A tab-separated form makes it easy to scan and sort:

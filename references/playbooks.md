@@ -39,13 +39,13 @@ Combine parts only when they need to land together and branch protection and req
 
 ## Restart or hand over
 
-1. Read the newest handoff, the ledger tail and the latest plan state.
+1. Read the [run store](run-store.md): its schema, each window's newest handoff row and the ledger tail. Then read the plan.
 2. Count open PRs by author, check CI by head SHA and list running agents. Verify work recorded as done.
 3. Re-arm background CI waiters. Batch orders and leave lane windows idle while background agents run. Have them report on events. Each message wakes the window and uses context.
 
 ## Wind down
 
-Start nothing new. Save work on `wip/` branches, let running agents finish and update handoffs. Land green work that clears the gates and freeze. Write the main conductor's handoff last.
+Start nothing new. Save work on `wip/` branches, let running agents finish and have each window write its handoff row. Land green work that clears the gates and freeze. Write the main conductor's handoff row last.
 
 ## Turn repeated instructions into checks
 

@@ -19,7 +19,7 @@ The installer uses `~/.claude/skills/rstack` and `~/.claude/agents/`. Set `CLAUD
 
 ## Use
 
-Ask Claude Code to act as the conductor for a project. Give it a goal, such as adding team billing, or a short task, such as updating the setup guide. For large work, an independent panel reviews the plan while builders and reviewers work on drafts. Routine tasks and bug fixes start with a short spec.
+Ask Claude Code to act as the conductor for a project. Give it a goal, such as adding team billing, or a short task, such as updating the setup guide. For large work, an independent reviewer checks the plan while builders and reviewers work on drafts, and a panel does so when the plan is high-risk. Routine tasks and bug fixes start with a short spec.
 
 With cross-window messaging, each lane can run in its own window. In one window the conductor runs the lane agents directly. The conductor uses the repo's merge path and verifies the deploy. See [human-only steps](references/trust.md#human-steps-and-queue-decisions).
 
@@ -33,7 +33,7 @@ Run `python3 scripts/validate-config.py /path/to/project/conductor.config.json` 
 
 | Key | What it controls |
 |---|---|
-| `roles` | Default tool and model per role. Pick two or three eligible model families from `plan_panel`. |
+| `roles` | Default tool and model per role. `plan_reviewer` reviews a plan. When a plan needs a panel, pick two or three eligible model families from `plan_panel`. |
 | `difficulty_grades` | Ordered model choices for Frontier, Hard, Normal and Easy work. |
 | `review_policy` | Reviews by risk and scope, and the limit on critical fix re-reads. |
 | `metrics` | Part log path, routing review cadence and when to move work to a cheaper model. |

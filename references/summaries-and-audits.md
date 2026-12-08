@@ -5,10 +5,10 @@ Many agents produce a lot of change fast. Summaries keep the human oriented; aud
 ## Summaries
 
 ### When
-- **Daily state** (end of each working day, or each morning): a dated "state on <date>" section in the plan.
+- **Daily state** (end of each working day, or each morning): a dated summary built from the run store.
 - **On request** ("what got done overnight", "where do we stand"): a summary built from the record, not from memory.
 - **At every milestone**: a train landed, a plan phase done, a production step finished.
-- **Before a handover** (usage limit, restart): the conductor's handoff file doubles as the summary.
+- **Before a handover** (usage limit, restart): the conductor's handoff row doubles as the summary.
 
 ### What a summary contains
 1. **Landed and live**: what merged and is verified in production, with counts (PRs, commits, deploys) taken from git and CI, not estimated.
@@ -36,6 +36,6 @@ An audit is a read-only pass by an agent that did not do the work (the `auditor`
 | **Cost and usage** | weekly | model usage per role, CI minutes, cloud spend against budget; where to move work to a cheaper model or cut a loop |
 
 ### How an audit runs
-1. The conductor briefs the auditor: scope, the record to read (plan, ledger, verdict files, git, CI, deploy logs, read-only production reads), the identity to use (least privilege; a denied read is a stop and a reported gap).
+1. The conductor briefs the auditor: scope, the record to read (plan, run store, verdict files, git, CI, deploy logs, read-only production reads), the identity to use (least privilege; a denied read is a stop and a reported gap).
 2. The auditor writes `audits/<date>-<kind>.md`: line 1 `AUDIT: CLEAN` or `AUDIT: FINDINGS <n>`, then findings ranked P1/P2/P3, each with evidence and a proposed owner.
 3. The conductor turns each finding into a plan work item with an owner and a date, or a one-word decision for the human, and notes it in the summary. For work without a plan, record the finding as an owned follow-up with a date. State when an audit is clean.

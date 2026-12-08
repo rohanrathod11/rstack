@@ -27,7 +27,7 @@ The critical path is B's schema and invoice logic, U's real settings flow, R's f
 
 The human chooses `next-cycle` (recommended) over `immediate`. In this run, refunds, credits and moving existing subscriptions are out of scope.
 
-The two panel seats ran in parallel. Neither wrote the plan.
+The plan moves money, so the conductor used a panel of two. The seats ran in parallel. Neither wrote the plan.
 
 ```text
 plan/PLAN-REVIEW-opus.md
@@ -40,11 +40,11 @@ P1 R. A flag-off check leaves the migration restore untested. Fail a staging rel
 P1 Timeline. Put the 22:00 to 06:00 UTC deploy freeze on the schedule.
 ```
 
-The lanes started drafting while the panel ran. The conductor added the failed-release drill to R's draft and allowed for a Day 2 landing if CI finished too late on Day 1. The human replied `Approved to merge the listed PRs when ready. next-cycle.` The conductor recorded the date and those words in `plan/ledger.tsv` before any merge.
+The lanes started drafting while the panel ran. The conductor added the failed-release drill to R's draft and allowed for a Day 2 landing if CI finished too late on Day 1. The human replied `Approved to merge the listed PRs when ready. next-cycle.` The conductor recorded the date and those words as an `answer` row in the run store before any merge.
 
 ## Windows, files and models
 
-The main conductor owns the ledger, scope decisions and merges. Four windows act as sub-conductors. The map in `plan/owners.md` gives each shared file one owner. The windows batch questions and next steps. They stay idle while their agents run and report at events.
+The main conductor owns the ledger, scope decisions and merges. Four windows act as sub-conductors, because each lane runs its own builders in parallel and their contexts barely overlap. An `owners` table in the run store gives each shared file one owner. The windows batch questions and next steps. They stay idle while their agents run and report at events.
 
 | Window | Files it owns |
 |---|---|

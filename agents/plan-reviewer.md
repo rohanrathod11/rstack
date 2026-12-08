@@ -1,7 +1,7 @@
 ---
 name: plan-reviewer
 description: >-
-  Reviews a large plan or replan while draft work proceeds. Checks coverage, dependencies, schedule, risk and evidence. Writes a plan verdict as one of two or three independent model families.
+  Reviews a large plan or replan while draft work proceeds. Checks coverage, dependencies, schedule, risk and evidence. Writes a plan verdict as the independent reviewer or as one seat on a panel.
 tools: Bash, Read, Grep, Glob, Write
 model: opus
 ---

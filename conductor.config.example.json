@@ -76,7 +76,7 @@
     "normal_code": "one independent review checking spec and outcome",
     "high_impact_parts": "one stronger independent review checking the spec, real path and risky failure cases; prefer a different family from the builder",
     "large_work_items": "one outcome review per complete item; reuse a part outcome when it covers the item",
-    "plans_and_designs": "large work only; two or three independent model families, findings combined once",
+    "plans_and_designs": "large work only; one review from another model family; a panel of two or three families only for money, auth, security, production data, an irreversible step or a design call with real alternatives; findings combined once",
     "p1_loops": "fix P1s inside the landing and let CI judge; for security, money, auth, data integrity or a production incident, the same reviewer checks only the fix once"
   },
   "autonomy": {
@@ -176,7 +176,7 @@
   },
   "hierarchy": {
     "main_conductor": "one window: plan, cross-lane schedule, important decisions, merge queue",
-    "lane_windows": "sub-conductors: run their own builders and reviewers, never merge, escalate important decisions",
+    "lane_windows": "sub-conductors, opened only when a lane outgrows one window's context or needs its own builders in parallel: run their own builders and reviewers, never merge, escalate important decisions",
     "max_depth": 2
   },
   "planning": {

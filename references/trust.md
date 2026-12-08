@@ -4,7 +4,7 @@ A worktree keeps edits separate. Use sandbox and tool permissions to enforce the
 
 | Tier | Who | Files | Shell | Network | Secrets and credentials | Production |
 |---|---|---|---|---|---|---|
-| **Conductor and sub-conductors** | the main sessions | read project files and records; write the plan, ledger, rulings, handoffs | yes | yes (git host, CI, read-only cloud reads with a least-privilege identity) | privileged credentials stay with the human | reviewed steps with undo. Only main can merge, with approval for protected branches. The human runs privileged steps. |
+| **Conductor and sub-conductors** | the main sessions | read project files and records; write the plan and the run store | yes | yes (git host, CI, read-only cloud reads with a least-privilege identity) | privileged credentials stay with the human | reviewed steps with undo. Only main can merge, with approval for protected branches. The human runs privileged steps. |
 | **Strong builders and investigators** (top and strong models, Codex) | Frontier and Hard grades | their own worktree | yes: build and test commands | package registries; read-only cloud reads when the brief names the identity | none | read-only, least-privilege identity, only when the brief says so |
 | **Mid builders** | Normal grade | their own worktree | build and test commands only | none beyond package installs | none | none |
 | **Cheap models through opencode** (DeepSeek, Kimi, Muse, Qwen, GLM, ...) | Easy grade | their own worktree, through the guard | deny list for commands such as pushes, cloud CLIs and fetch tools | model transport only | keep credentials out of the run environment and worktree | none |

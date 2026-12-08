@@ -3,7 +3,7 @@
 ## Own the files
 
 - Read the repo's `CLAUDE.md`, contributing guide and CI checks before assigning files or writing generic rules. For file moves, run the affected checks, including sandbox and allowlist checks where the repo has them. Check workflow and container changes used by jobs on self-hosted runners.
-- Each plan item lists its files and areas. The plan panel checks for two parallel edits without a single owner. The conductor keeps the map in `plan/`.
+- Each plan item lists its files and areas. The plan review checks for two parallel edits without a single owner. The conductor keeps the owner map in the [run store](run-store.md).
 - Shared routers, schemas, flag registries and configs get one owner at a time. If a lane needs a file outside its area, the conductor sequences the edits or assigns the change to the owner.
 - At each queue check, count open PRs by author and assign every author's work to a lane with an owner. The lane may already exist. A contributor's ready work must never wait behind the conductor's unfinished critical path. See the [queue playbook](playbooks.md).
 

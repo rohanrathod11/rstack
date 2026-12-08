@@ -8,7 +8,7 @@ Give each part one review. Pick it by risk and keep the repo's required approval
 | Normal code | One reviewer who did not build the part checks spec and outcome together. |
 | High-impact code | One stronger independent review checks the spec, real path and risky failure cases. This includes money, billing, auth, tokens, permissions, security, migrations, production data and irreversible code paths. |
 | Each large-scale work item | Check the assembled outcome once. Reuse a part's review if it covers the whole item. |
-| Large-scale plans, designs and threat models | Two or three independent model families review in parallel. The conductor combines findings once. |
+| Large-scale plans, designs and threat models | One review from another model family. A panel of two or three families, in parallel, when the plan moves money, auth, security or production data, has an irreversible step, or makes a design call with real alternatives. The conductor combines findings once. |
 
 Use a reviewer who did not build the part. Prefer a different model family, especially for high-impact work. If none is available, the conductor picks a fresh reviewer from an available family and reports the ruling afterward. A separate item outcome covers the assembled behaviour.
 

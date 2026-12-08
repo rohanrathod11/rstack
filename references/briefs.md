@@ -75,7 +75,7 @@ Find: the code path (file:line), the data dates involved, when it started (logs)
 - One message per decision batch, not per thought. Name the PR, the head sha, the ruling and the next action.
 - Quote the human's exact words when relaying a decision.
 - Give the exact next action. For example, `Rebase onto <sha>, push once and wait for deciding CI`.
-- Rulings that will be needed again (lock order, landing order, a product rule) go into a rulings file and the ledger.
+- Rulings that will be needed again (lock order, landing order, a product rule) go into the run store.
 
 ## Production write card
 
