@@ -59,6 +59,9 @@
     "codex": [
       "claude:sonnet"
     ],
+    "gemini": [
+      "claude:sonnet"
+    ],
     "opencode/deepseek-v4.1-flash-free": [
       "deepseek/deepseek-flash",
       "claude:haiku"
@@ -161,6 +164,10 @@
       {
         "via": "claude",
         "model": "sonnet"
+      },
+      {
+        "via": "gemini",
+        "model": "gemini-4-neon-high"
       }
     ],
     "easy": [
