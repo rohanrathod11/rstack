@@ -37,6 +37,9 @@ fi
 if ! command -v opencode >/dev/null; then
   printf 'Optional opencode is missing. Run npm install -g opencode-ai.\n'
 fi
+if ! command -v agy >/dev/null; then
+  printf 'Optional agy is missing. Install the Antigravity CLI to run Gemini builders.\n'
+fi
 
 for config in "$PWD/conductor.config.json" "$source_dir/conductor.config.json" "$claude_dir/conductor.config.json"; do
   if [[ -e $config || -L $config ]]; then

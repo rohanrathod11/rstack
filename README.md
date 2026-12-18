@@ -63,9 +63,11 @@ Run `intake.sh --ack <pr>:<head> [reason]` from the worktree to record an outcom
 - [agents/reviewer.md](agents/reviewer.md) checks the spec or the outcome and writes a verdict.
 - [agents/auditor.md](agents/auditor.md) checks project records and reports findings.
 - [agents/codex.md](agents/codex.md) runs a build or review through the Codex CLI.
+- [agents/gemini.md](agents/gemini.md) runs a build on a Gemini model through the Antigravity CLI.
 - [agents/opencode.md](agents/opencode.md) sends easy work through the guarded launcher.
 - [agents/openrouter.md](agents/openrouter.md) sends read-only work with named files over the API.
 - [scripts/oc-build.sh](scripts/oc-build.sh) prepares a worktree run and applies the guard.
+- [scripts/gemini-build.sh](scripts/gemini-build.sh) runs a Gemini builder with an allow list and restarts it until its report is done.
 - [scripts/opencode-guard.json](scripts/opencode-guard.json) lists paths and commands the guard denies.
 - [scripts/openrouter-ask.py](scripts/openrouter-ask.py) sends one brief with named files.
 - [scripts/openrouter-batch.py](scripts/openrouter-batch.py) runs a prompt over many items with a spend threshold and resume support.
@@ -80,7 +82,7 @@ Python can create local bytecode caches in `scripts/__pycache__/`.
 
 ## Script tests
 
-Run [tests/run.sh](tests/run.sh) to check the queue scripts and config validator with fake commands.
+Run [tests/run.sh](tests/run.sh) to check the queue scripts, the Gemini wrapper and the config validator with fake commands.
 
 ## Tests for the skill
 
