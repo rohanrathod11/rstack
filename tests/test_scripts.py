@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -54,11 +55,12 @@ class ScriptTests(unittest.TestCase):
     def write_config(self):
         self.config_file.write_text(json.dumps(self.config))
 
-    def run_script(self, status, script, *arguments, scenario=""):
+    def run_script(self, status, script, *arguments, scenario="", env=None, input=None):
         result = subprocess.run(
             [str(ROOT / script), *map(str, arguments)],
             cwd=self.project,
-            env={**self.env, "TEST_SCENARIO": scenario},
+            env={**(self.env if env is None else env), "TEST_SCENARIO": scenario},
+            input=input,
             capture_output=True,
             text=True,
             timeout=15,
@@ -337,6 +339,134 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("$.caps.prs_per_train", result.stderr)
         self.assertFalse(Path(self.env["CLAUDE_SKILLS_DIR"]).exists())
         self.assertFalse((self.home / ".claude" / "agents").exists())
+
+    def gemini_setup(self):
+        tests_bin = ROOT / "tests" / "bin"
+        fake = self.project / "fake-agy"
+        fake.mkdir()
+        (fake / "agy").symlink_to(tests_bin / "agy")
+        path = [part for part in os.environ["PATH"].split(os.pathsep)
+                if part and Path(part).resolve() != tests_bin and not os.access(Path(part) / "agy", os.X_OK)]
+        self.gemini_env = {key: value for key, value in self.env.items() if key != "AGY"}
+        self.gemini_env.update(
+            PATH=os.pathsep.join([str(fake), *path]), TEST_AGY_LOG=str(self.project / "agy-calls"),
+        )
+        repository = self.project / "repository"
+        self.worktree = self.project / "worktree"
+        for command in (
+            ["-c", "init.defaultBranch=main", "init", "-q", str(repository)],
+            ["-C", str(repository), "-c", "user.name=Base", "-c", "user.email=base@example.invalid",
+             "commit", "-q", "--allow-empty", "-m", "Base"],
+            ["-C", str(repository), "worktree", "add", "-q", "-b", "part", str(self.worktree)],
+        ):
+            subprocess.run(["git", *command], env=self.gemini_env, check=True, capture_output=True, timeout=15)
+        self.brief = self.project / "brief.md"
+        self.brief.write_text("Add notes.txt and commit it.\n")
+        self.run_dir = self.project / "run"
+
+    def gemini(self, status, *options, scenario="done", quota="0.5", env=None):
+        return self.run_script(
+            status, "scripts/gemini-build.sh", "--out", self.run_dir, *options, self.worktree, self.brief,
+            scenario=scenario, env={**self.gemini_env, "TEST_AGY_QUOTA": quota, **(env or {})},
+            input="caller input\n",
+        )
+
+    def agy_calls(self, kind="-p"):
+        log = self.project / "agy-calls"
+        calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        return [call for call in calls if call["args"][0] == kind]
+
+    def test_gemini_build_runs_the_builder_with_closed_stdin_and_the_allow_list(self):
+        self.gemini_setup()
+        tool = shutil.which("true", path="/usr/bin:/bin")
+        result = self.gemini(0, "--model", "gemini-test", "--timeout", "600", "--allow-script", tool)
+        self.assertEqual(result.stdout.splitlines()[-1].split(" report=")[0],
+                         "gemini-build state=done attempts=1 exit=0 commits=1 result=yes")
+        self.assertIn("/brain/conversation-1/.system_generated/logs/transcript.jsonl", result.stdout)
+        [usage] = self.agy_calls("usage")
+        [build] = self.agy_calls()
+        self.assertEqual(usage["args"], ["usage", "--json"])
+        self.assertEqual((usage["stdin"], build["stdin"]), ("closed", "closed"))
+        self.assertEqual(build["cwd"], str(self.worktree.resolve()))
+        arguments = build["args"]
+
+        def value(flag):
+            return arguments[arguments.index(flag) + 1]
+
+        self.assertEqual(value("--mode"), "accept-edits")
+        self.assertEqual(value("--model"), "gemini-test")
+        self.assertEqual(value("--print-timeout"), "600s")
+        self.assertEqual(value("--add-dir"), str(self.run_dir.resolve()))
+        self.assertEqual(value("--output-format"), "json")
+        self.assertIn("--disable-slash-commands", arguments)
+        self.assertFalse([argument for argument in arguments if "dangerously" in argument])
+        settings = json.loads(value("--settings"))
+        allow = settings["permissions"]["allow"]
+        self.assertEqual(settings["toolPermission"], "request-review")
+        self.assertEqual(allow[-1], f"command({tool})")
+        self.assertIn("command(git)", allow)
+        prompt = value("-p")
+        for rule in allow:
+            self.assertIn(rule[len("command("):-1], prompt)
+        self.assertIn(str(self.run_dir.resolve() / "REPORT.md"), prompt)
+        self.assertTrue(prompt.endswith(self.brief.read_text().rstrip("\n")))
+        for name in ("attempt-1.json", "attempt-1.err", "run.log", "prompt.md"):
+            self.assertTrue((self.run_dir / name).exists(), name)
+
+        self.assertIn("state=done", self.gemini(0).stdout)
+        self.assertEqual(len(self.agy_calls()), 1)
+
+    def test_gemini_build_restarts_a_cut_off_run_until_the_report_has_its_result(self):
+        self.gemini_setup()
+        result = self.gemini(0, scenario="cut-off")
+        self.assertIn("state=done attempts=2 exit=0", result.stdout)
+        self.assertEqual((len(self.agy_calls("usage")), len(self.agy_calls())), (2, 2))
+        log = (self.run_dir / "run.log").read_text()
+        self.assertIn("attempt 1 exit 3 ", log)
+        self.assertIn("attempt 2 exit 0 ", log)
+        self.assertIn("Finished after a restart.", (self.run_dir / "REPORT.md").read_text())
+
+    def test_gemini_build_stops_at_the_attempt_cap_or_on_a_failed_start(self):
+        self.gemini_setup()
+        for scenario, runs, message in (
+            ("refused", 2, '2 attempts without a "## Result" section'),
+            ("setup-error", 1, "agy exited 1, which a restart will not fix"),
+        ):
+            with self.subTest(scenario=scenario):
+                shutil.rmtree(self.run_dir, ignore_errors=True)
+                (self.project / "agy-calls").unlink(missing_ok=True)
+                result = self.gemini(1, "--attempts", "2", scenario=scenario)
+                self.assertIn(message, result.stderr)
+                self.assertIn(f"state=stopped attempts={runs} ", result.stdout)
+                self.assertEqual(len(self.agy_calls()), runs)
+                self.assertEqual(sorted(path.name for path in self.run_dir.glob("attempt-*.err")),
+                                 [f"attempt-{number}.err" for number in range(1, runs + 1)])
+
+    def test_gemini_build_holds_under_the_quota_floor(self):
+        self.gemini_setup()
+        result = self.gemini(75, quota="0.1")
+        self.assertIn("the Gemini quota left is 10%, under the floor of 15%", result.stderr)
+        self.assertIn("state=held attempts=0", result.stdout)
+        self.assertEqual((len(self.agy_calls("usage")), self.agy_calls()), (1, []))
+        self.gemini(0, "--quota-floor", "10", quota="0.1")
+        self.assertEqual(len(self.agy_calls()), 1)
+
+    def test_gemini_build_refuses_to_start_without_its_guards(self):
+        self.gemini_setup()
+        without_agy = os.pathsep.join(self.gemini_env["PATH"].split(os.pathsep)[1:])
+        for name, options, env, message in (
+            ("flag argument", ["--dangerously-skip-permissions"], {}, "never pass --dangerously-skip-permissions"),
+            ("flag in environment", [], {"AGY_FLAGS": "--dangerously-skip-permissions"}, "environment mentions"),
+            ("script by name", ["--allow-script", "run-tests.sh"], {}, "needs an absolute path"),
+            ("cli missing", [], {"PATH": without_agy}, "agy is not on PATH"),
+        ):
+            with self.subTest(name):
+                self.assertIn(message, self.gemini(2, *options, env=env).stderr)
+        with self.subTest("main checkout"):
+            result = self.run_script(2, "scripts/gemini-build.sh", self.project / "repository", self.brief,
+                                     env=self.gemini_env)
+            self.assertIn("looks like a main checkout", result.stderr)
+        self.assertEqual(self.agy_calls("usage") + self.agy_calls(), [])
 
 
 if __name__ == "__main__":
