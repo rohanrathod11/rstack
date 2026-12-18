@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# A fake Antigravity CLI for the gemini-build.sh tests. It records each call in TEST_AGY_LOG and ends a
+# print run the way TEST_SCENARIO says.
+set -eu
+
+if IFS= read -r line; then
+  stdin="open: $line"
+else
+  stdin=closed
+fi
+printf '%s\0' "$@" | jq -cRs --arg cwd "$PWD" --arg stdin "$stdin" \
+  '{cwd: $cwd, stdin: $stdin, args: (split("\u0000") | .[:-1])}' >> "$TEST_AGY_LOG"
+
+if [[ $* == 'usage --json' ]]; then
+  printf '{"command":{"name":"usage","data":{"groups":[%s,%s]}}}\n' \
+    "{\"name\":\"Gemini Models\",\"buckets\":[{\"remaining_fraction\":${TEST_AGY_QUOTA:-0.5}},{\"remaining_fraction\":0.9}]}" \
+    '{"name":"Claude and GPT models","buckets":[{"remaining_fraction":0}]}'
+  exit 0
+fi
+[[ ${1:-} == -p ]] || { printf 'Unexpected agy arguments %s\n' "$*" >&2; exit 2; }
+
+run_dir=
+previous=
+for argument in "$@"; do
+  [[ $previous != --add-dir ]] || run_dir=$argument
+  previous=$argument
+done
+report=$run_dir/REPORT.md
+attempt=$(grep -c '"args":\["-p"' "$TEST_AGY_LOG")
+answer() {
+  local status=$1 denied=${2:-}
+  printf '{"conversation_id":"conversation-%s","status":"%s","response":"Run %s ended."%s}\n' \
+    "$attempt" "$status" "$attempt" "$denied"
+}
+
+case ${TEST_SCENARIO:-} in
+  done)
+    printf 'notes\n' > notes.txt
+    git add notes.txt
+    git -c user.name=Builder -c user.email=builder@example.invalid commit -q -m 'Add notes'
+    printf 'Added notes.txt.\n\n## Result\nBuilt notes.txt.\n' >> "$report"
+    answer SUCCESS
+    ;;
+  cut-off)
+    if (( attempt == 1 )); then
+      printf 'Step one done.\n' >> "$report"
+      answer ERROR ',"finished_reason":"print_timeout"'
+      printf 'error: print timeout after 3600s with the turn still in progress\n' >&2
+      exit 3
+    fi
+    grep -q 'Step one done' "$report" || { printf 'The report of the first run is missing.\n' >&2; exit 4; }
+    printf '\n## Result\nFinished after a restart.\n' >> "$report"
+    answer SUCCESS
+    ;;
+  refused)
+    answer SUCCESS ',"denied_actions":[{"action":"command","display_name":"Bash"}]'
+    printf 'jetski: no output produced\n' >&2
+    ;;
+  setup-error)
+    printf 'error: not signed in\n' >&2
+    exit 1
+    ;;
+  *)
+    printf 'Unexpected scenario %s\n' "${TEST_SCENARIO:-}" >&2
+    exit 2
+    ;;
+esac
