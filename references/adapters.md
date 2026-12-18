@@ -22,6 +22,22 @@ codex exec -m <model> -C <worktree> --sandbox workspace-write "$(cat brief.md)"
 - A builder that must also write a verdict or report outside the worktree needs that path made writable or its text returned instead.
 - Have it return text. For builds, the launching window reads the diff, tests it, commits and opens a draft PR.
 
+## Gemini through the Antigravity CLI (`agy`)
+
+A builder for well-specified parts. It runs on the account `agy login` signed in and uses that account's Gemini quota. `agy models` lists the model ids and `agy usage` the quota left. Use the wrapper, or the `gemini` subagent, which runs it:
+
+```sh
+scripts/gemini-build.sh --out <run folder> --model <id> [--allow-script /abs/path/to/tool] <worktree> <brief-file>
+```
+
+- The wrapper refuses the shared root checkout and `--dangerously-skip-permissions`. It runs `agy -p` headless in the worktree with standard input closed, `--mode accept-edits` and a session allow list. It clears the same named credential variables as `oc-build.sh` except `GOOGLE_APPLICATION_CREDENTIALS`, so a Google sign-in through Application Default Credentials keeps working.
+- Edits through the builder's file tools are accepted. A command runs only when its program is on the list: `git` and tools for reading such as `ls`, `cat`, `grep`, `sed` and `find`, plus each `--allow-script` path. A refused command ends the run with exit status 0, an empty answer and `denied_actions` in the output. A script allowed by name does not match a call by its full path, so allow scripts by absolute path and name the same path in the brief.
+- The list limits programs, not files or arguments. An allowed script runs whatever arguments it gets, and `find`, `awk` and `git` can start other programs. Use an outer sandbox with no credentials or network for untrusted code. See [trust and access](trust.md).
+- The wrapper puts its run rules above the brief: the allowed programs, the report file and a resume rule. It sets the CLI's tool permission mode to `request-review` for the session, so a saved auto-approve setting does not apply. `agy -p /permissions --settings '<json>'` prints the rules a run will use without starting a turn.
+- It runs again while the report has no `## Result` section, up to `--attempts` runs in the run folder, and checks the Gemini quota against `--quota-floor` before each run. `--timeout` limits one run; a run it cuts off exits 3 and is restarted. Any other failed exit stops the wrapper.
+- Each run leaves `attempt-<n>.json` (the answer, `conversation_id` and any `denied_actions`), `attempt-<n>.err`, `attempt-<n>.log` and a line in `run.log`. The transcript is `~/.gemini/antigravity-cli/brain/<conversation_id>/.system_generated/logs/transcript.jsonl`. A refused command shows there as an `ERROR` step that starts "permission check failed".
+- The builder commits in its worktree. The launching window reads the diff, runs the tests, pushes and opens the draft PR. Give the part its review from another model family, for example the `reviewer` agent on Claude or `codex` in review mode.
+
 ## opencode (any of its models: DeepSeek, Kimi, Muse, Qwen, GLM and more)
 
 `opencode models` lists what this machine can use: opencode's own hosted models (some free, for example `opencode/deepseek-v4.1-flash-free`), and any provider you sign in to (`opencode auth login`): DeepSeek, Moonshot (Kimi), OpenRouter, and others. Pick by the task's difficulty grade; the guard is the same for all of them. Use the wrapper for non-interactive runs:
@@ -64,3 +80,5 @@ scripts/run-slot.sh pytest -q -n 2 tests/test_my_part.py
 `scripts/run-slot.sh` keeps a first-come queue of tickets, archives each ticket when its run exits, and scans the queue without forking a process per ticket. Set `RUN_SLOTS` from `caps.local_heavy_run_slots` and adjust it for the machine. Watch memory across worktrees and stop idle runs you own first.
 
 If a resource is shared by a whole step (one local database, one port), take the slot lock FIRST and the resource lock INSIDE it, so a waiter never holds the scarce resource while queuing for a slot.
+
+CLI builders that run tests need the same lock. Allow the slot script by its full path (for Gemini, `--allow-script /abs/path/to/scripts/run-slot.sh`) and have the brief run every test through it. Several builders at once can still fill the queue, so give each brief a small test budget: a few batched runs that name only the builder's own test files.

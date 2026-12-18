@@ -27,6 +27,36 @@ REPORT: clear the push gate, push the branch, open a DRAFT PR (do not mark ready
 - If the sandbox cannot write the shared Git metadata, prepare a private `GIT_DIR` with the base and use it with the builder's `GIT_WORK_TREE`. Have the builder commit there. Have it create a bundle that names the result ref and verify the bundle. Return the bundle path, ref and head SHA with the test report.
 - Fetch the verified bundle into a temporary ref in the conductor's checkout. Check the fetched SHA against the report. Check that the builder's worktree equals the bundle head's tree, including file modes and any untracked additions. Move the intended branch to that head only after the checks pass. Stop if the branch moved since handoff.
 
+### Gemini builders
+
+`scripts/gemini-build.sh` writes its run rules above this brief: the programs the builder may run, the report file and the resume rule. Do not repeat them. Make the worktree first, and put the spec and every file the builder needs in the worktree or the run folder.
+
+```
+You are a builder for <project>. Build ONE part in the worktree you start in, then stop.
+
+GOAL: <one sentence, the behaviour that must exist after>
+SPEC: <path in the worktree or the run folder, or the spec inline: files, functions, the change>
+WRITE: only in this worktree and the run folder. Never touch another checkout.
+COMMANDS: one command per line. git only for status, diff, log, show, add, commit, mv and rm; never stash,
+          reset, checkout, switch, rebase, fetch, pull or push. Use find only to list files and sed and awk
+          only to print. Commit early, each time with git commit -m "<one-line subject>". No AI attribution lines.
+TESTS: add <named tests>, each with its inverse, per references/testing.md. Run them only as
+       <absolute path>/run-slot.sh <test command naming your own test files>, at most <N> runs in all.
+       Do not run the whole suite.
+GENERATED FILES: regenerate <files> with <absolute path of the generator> | leave <files> to <the reviewer or
+                 a fix pass> and list them in the report.
+IF STUCK: when you need a command you may not run, or a decision, write it in the report and go on.
+RULES: never loosen a check, budget or timeout to go green; no secrets in code, logs or commits;
+       <project rules that apply>.
+OUT OF SCOPE: <what not to touch>
+REPORT: in its "## Result" section: what you built, files changed, commits, each test command with its
+        result, what you could not run and why, open questions.
+```
+
+- Pass each absolute path the brief names (the slot script, a test runner, a generator) to the wrapper with `--allow-script`. A program missing from the list ends the run.
+- A builder that cannot run the generators or the full suite leaves generated files, checksums and pins stale. Allow the generator by its full path, or name in the brief who regenerates them: the reviewer or a fix pass.
+- The launching window runs the tests and the reviewer checks them. A builder's "tests passed" is a claim until then.
+
 ## Reviewer brief (when the review policy calls for one)
 
 ```
